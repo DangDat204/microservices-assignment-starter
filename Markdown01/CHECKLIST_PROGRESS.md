@@ -28,7 +28,7 @@
 - [-] CQRS (tach command/query)
 - [-] RabbitMQ event flow that su
 - [x] Notification email khi duoc assign task
-- [ ] Search task
+- [x] Search task
 - [ ] Priority color tren UI
 
 ## 3. Chuc nang them
@@ -46,7 +46,7 @@
 - [x] 7. RabbitMQ event wiring day du (Task -> Query/Notification da co; enrich assigneeEmail cho TASK_ASSIGNED da xong)
 - [-] 8. Notification Service (Email) - TASK_ASSIGNED gui mail duoc; DEADLINE_WARNING con can kich hoat end-to-end
 - [x] 9. API Gateway (route + JWT filter co ban)
-- [-] 10. Frontend (UI demo toi thieu da co, can polish)
+- [-] 10. Frontend (UI demo toi thieu da co, da sua logic login/register/load board + tao task + kanban view; con polish)
 
 ## 5. Event flow can demo
 
@@ -76,6 +76,79 @@
 - Da smoke-test consume event `TASK_ASSIGNED` qua RabbitMQ, listener nhan duoc event.
 - `/actuator/health` hien `DOWN` neu chua set `MAIL_USERNAME/MAIL_PASSWORD` (mail component), nhung `rabbit` van `UP`.
 
+## 10. Chi tiet da lam sau debug (2026-04-11)
+
+### 10.1 Van de phat hien tu FE
+
+- FE login API goi duoc, status hien `Logged in` nhung panel login/register van hien.
+- FE register co luc bao `Failed to fetch`.
+- Sau login, FE load boards bi loi `Auth service unavailable`.
+- FE chua co form tao task tren giao dien.
+- FE hien thi task dang danh sach don, chua theo kieu list/column nhu Trello.
+
+### 10.2 Nguyen nhan goc
+
+- Gateway container uu tien goi upstream theo Docker DNS (`auth-service`, `board-service`, ...), trong khi luc debug BE dang chay local tu IDE -> gay mismatch nguon backend.
+- FE chi co flow task list + doi status, chua co flow create task.
+- FE chua co logic an panel auth sau khi da co token.
+- Query read-model co do tre event, nen co thoi diem tao task xong nhung list query chua len ngay.
+
+### 10.3 Da sua o dau
+
+1. `frontend/src/index.html`
+  - Them wrapper `authForms` de an/hien panel dang nhap dang ky theo trang thai auth.
+  - Them `createTaskForm` (title, description, priority, status, deadline).
+  - Doi khu vuc task sang container kanban (`kanban-board`).
+
+2. `frontend/src/app.js`
+  - Sua `setAuthStatus()` de:
+    - co token -> an panel login/register, hien logout
+    - logout -> hien lai panel login/register
+  - Them flow `createTask(payload)` goi `POST /api/tasks`.
+  - Them event submit cho `createTaskForm` + validate phai chon board.
+  - Them hien thi board dang chon (`selectedBoardMeta`).
+  - Render task theo 3 cot: `TODO`, `IN_PROGRESS`, `DONE`.
+  - Giu action `Next Status` tren tung card task.
+  - Them fallback: neu query service tra rong (khong loc keyword/status) thi doc tam tu `GET /api/tasks?boardId=...` de user thay task ngay.
+
+3. `frontend/src/styles.css`
+  - Them style cho `create-task-form`.
+  - Them style cho kanban lanes + lane count.
+  - Them responsive cho form tao task va kanban tren mobile.
+
+4. `gateway/src/server.js`
+  - Them fallback upstream cho tung service:
+    - primary: URL trong compose (`http://auth-service:8080`, ...)
+    - fallback: `http://host.docker.internal:8081/8082/8083/8084/8085`
+  - Them detect upstream reachable truoc khi proxy (thu `/health`, tiep theo `/actuator/health`).
+  - Sua validate token theo danh sach auth upstream (khong phu thuoc 1 diem den duy nhat).
+
+5. `services/auth-service/src/main/java/com/taskboard/auth/config/SecurityConfig.java`
+  - Bat CORS cho FE origin `http://localhost:3000` va `http://127.0.0.1:3000`.
+  - Muc tieu: cho phep FE goi auth endpoint khi fallback sang auth local.
+
+### 10.4 Da verify sau khi sua
+
+- Build/serve frontend container OK (`frontend:3000`).
+- Build/serve gateway container OK (`gateway:8080`).
+- Test login qua gateway: `GW_LOGIN_OK`.
+- Test boards qua gateway voi Bearer token: `GW_BOARDS_OK count=1`.
+- Test tao task qua gateway: `CREATE_TASK_OK boardId=1 taskId=5`.
+- FE served HTML co du:
+  - `createTaskForm=True`
+  - `kanban=True`
+
+### 10.5 Trang thai sau debug
+
+- FE da su dung duoc cho demo:
+  - login/register
+  - load board
+  - tao task
+  - search task
+  - doi status task
+  - view task theo kanban columns
+- Van de con lai: polish UI + bo sung priority color theo muc priority (hien tai mau tap trung cho status).
+
 ## 7. Cach cap nhat file nay sau moi session
 
 1. Danh dau task vua xong tu `[ ]` -> `[x]`.
@@ -91,3 +164,4 @@ Last update: 2026-04-10 - Task Service da them scheduler phat event deadline.war
 Last update: 2026-04-10 - API Gateway da co implementation Express proxy + JWT gate, da smoke-test health/proxy/protected route.
 Last update: 2026-04-11 - Script test Query/Notification da chay PASS 100% (11/11), xac nhan query read-model sync va notification queue consume duoc.
 Last update: 2026-04-11 - FE toi thieu da co (login, boards, query tasks, search, doi status, mau status), docker frontend chay duoc tren :3000.
+Last update: 2026-04-11 - Da debug va sua logic FE/Gateway/Auth: an form auth sau login, sua loi load boards `Auth service unavailable`, them tao task tren FE, them kanban board-list task, them fallback query/task va fallback upstream cho gateway, da verify login/load board/create task thanh cong.

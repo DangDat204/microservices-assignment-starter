@@ -199,6 +199,61 @@ button.ghost {
   margin-bottom: 10px;
 }
 
+.create-task-form {
+  display: grid;
+  grid-template-columns: 1.4fr 1.4fr 0.8fr 1fr 1fr auto;
+  gap: 8px;
+  margin: 10px 0 12px;
+  align-items: end;
+}
+
+.create-task-form button {
+  width: auto;
+  padding: 10px 14px;
+}
+
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 10px;
+  max-height: 430px;
+  overflow: auto;
+}
+
+.kanban-lane {
+  background: #fbfaf6;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  min-height: 240px;
+}
+
+.kanban-lane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.kanban-lane-header h3 {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.lane-count {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: #ece7db;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.lane-tasks {
+  display: grid;
+  gap: 8px;
+}
+
 .badge {
   display: inline-block;
   padding: 4px 8px;
@@ -241,4 +296,6 @@ button.ghost {
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 1fr; }
   .filters { grid-template-columns: 1fr; }
+  .create-task-form { grid-template-columns: 1fr; }
+  .kanban-board { grid-template-columns: 1fr; }
 }

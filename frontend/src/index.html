@@ -69,6 +69,25 @@
         <button id="reloadTasksBtn" class="ghost">Reload</button>
       </div>
 
+      <p id="selectedBoardMeta" class="board-meta">Select a board to create tasks</p>
+
+      <form id="createTaskForm" class="create-task-form">
+        <input id="newTaskTitle" type="text" placeholder="Task title" required>
+        <input id="newTaskDescription" type="text" placeholder="Description (optional)">
+        <select id="newTaskPriority">
+          <option value="LOW">LOW</option>
+          <option value="MEDIUM" selected>MEDIUM</option>
+          <option value="HIGH">HIGH</option>
+        </select>
+        <select id="newTaskStatus">
+          <option value="TODO" selected>TODO</option>
+          <option value="IN_PROGRESS">IN_PROGRESS</option>
+          <option value="DONE">DONE</option>
+        </select>
+        <input id="newTaskDeadline" type="datetime-local">
+        <button id="createTaskBtn" type="submit">Add Task</button>
+      </form>
+
       <div class="filters">
         <input id="keyword" type="text" placeholder="Search keyword (query service)">
         <select id="statusFilter">
@@ -80,7 +99,7 @@
         <button id="searchBtn">Search</button>
       </div>
 
-      <div id="tasks" class="task-list"></div>
+      <div id="tasks" class="kanban-board"></div>
     </section>
   </main>
 

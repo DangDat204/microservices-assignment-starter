@@ -11,6 +11,7 @@ const authForms = document.getElementById('authForms');
 const logoutBtn = document.getElementById('logoutBtn');
 const boardsEl = document.getElementById('boards');
 const tasksEl = document.getElementById('tasks');
+const selectedBoardMeta = document.getElementById('selectedBoardMeta');
 const logEl = document.getElementById('log');
 const apiBaseEl = document.getElementById('apiBase');
 const apiBaseInput = document.getElementById('apiBaseInput');
@@ -131,11 +132,19 @@ function renderBoards(items) {
     `;
     div.addEventListener('click', () => {
       selectedBoardId = b.id;
+      selectedBoardMeta.textContent = `Selected board: ${b.name} (id=${b.id})`;
       loadBoards();
       loadTasks();
     });
     boardsEl.appendChild(div);
   });
+
+  if (selectedBoardId) {
+    const selectedBoard = items.find((b) => b.id === selectedBoardId);
+    if (selectedBoard) {
+      selectedBoardMeta.textContent = `Selected board: ${selectedBoard.name} (id=${selectedBoard.id})`;
+    }
+  }
 }
 
 function nextStatus(current) {
@@ -151,40 +160,85 @@ function renderTasks(items) {
     return;
   }
 
-  items.forEach((t) => {
-    const card = document.createElement('div');
-    card.className = 'task-item';
-    const description = t.description || '-';
-    const status = t.status || 'TODO';
-    card.innerHTML = `
-      <h3>${t.title || '(no title)'}</h3>
-      <p class="task-meta">taskId=${t.taskId || t.id} boardId=${t.boardId} priority=${t.priority || 'MEDIUM'}</p>
-      <p>${description}</p>
-      <span class="badge ${status}">${status}</span>
-      <div class="task-actions">
-        <button data-id="${t.taskId || t.id}" data-status="${status}">Next Status</button>
+  const groups = {
+    TODO: [],
+    IN_PROGRESS: [],
+    DONE: []
+  };
+
+  items.forEach((task) => {
+    const status = task.status || 'TODO';
+    if (!groups[status]) {
+      groups.TODO.push(task);
+      return;
+    }
+    groups[status].push(task);
+  });
+
+  ['TODO', 'IN_PROGRESS', 'DONE'].forEach((statusName) => {
+    const lane = document.createElement('section');
+    lane.className = 'kanban-lane';
+    lane.innerHTML = `
+      <div class="kanban-lane-header">
+        <h3>${statusName}</h3>
+        <span class="lane-count">${groups[statusName].length}</span>
       </div>
+      <div class="lane-tasks"></div>
     `;
 
-    const btn = card.querySelector('button');
-    btn.addEventListener('click', async () => {
-      try {
-        const to = nextStatus(btn.dataset.status);
-        await request(`/api/tasks/${btn.dataset.id}/status`, {
-          method: 'PATCH',
-          json: true,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: to })
-        });
-        log(`Task ${btn.dataset.id} status -> ${to}`);
-        await loadTasks();
-      } catch (e) {
-        log(`Status update failed: ${e.message}`);
-        alert(e.message);
-      }
+    const laneTasks = lane.querySelector('.lane-tasks');
+    if (!groups[statusName].length) {
+      laneTasks.innerHTML = '<p class="task-meta">No tasks</p>';
+      tasksEl.appendChild(lane);
+      return;
+    }
+
+    groups[statusName].forEach((t) => {
+      const card = document.createElement('div');
+      card.className = 'task-item';
+      const description = t.description || '-';
+      const status = t.status || 'TODO';
+      card.innerHTML = `
+        <h3>${t.title || '(no title)'}</h3>
+        <p class="task-meta">taskId=${t.taskId || t.id} boardId=${t.boardId} priority=${t.priority || 'MEDIUM'}</p>
+        <p>${description}</p>
+        <span class="badge ${status}">${status}</span>
+        <div class="task-actions">
+          <button data-id="${t.taskId || t.id}" data-status="${status}">Next Status</button>
+        </div>
+      `;
+
+      const btn = card.querySelector('button');
+      btn.addEventListener('click', async () => {
+        try {
+          const to = nextStatus(btn.dataset.status);
+          await request(`/api/tasks/${btn.dataset.id}/status`, {
+            method: 'PATCH',
+            json: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: to })
+          });
+          log(`Task ${btn.dataset.id} status -> ${to}`);
+          await loadTasks();
+        } catch (e) {
+          log(`Status update failed: ${e.message}`);
+          alert(e.message);
+        }
+      });
+
+      laneTasks.appendChild(card);
     });
 
-    tasksEl.appendChild(card);
+    tasksEl.appendChild(lane);
+  });
+}
+
+async function createTask(payload) {
+  await request('/api/tasks', {
+    method: 'POST',
+    json: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
   });
 }
 
@@ -212,7 +266,20 @@ async function loadTasks() {
     if (status) params.set('status', status);
 
     const body = await request(`/api/query/tasks?${params.toString()}`);
-    const tasks = body?.data || [];
+    let tasks = body?.data || [];
+
+    if (!keyword && !status && tasks.length === 0) {
+      try {
+        const fallbackBody = await request(`/api/tasks?boardId=${selectedBoardId}`);
+        tasks = fallbackBody?.data || [];
+        if (tasks.length > 0) {
+          log('Loaded from task service while query projection catches up');
+        }
+      } catch (_fallbackErr) {
+        // Keep query-service result as source when fallback is unavailable.
+      }
+    }
+
     renderTasks(tasks);
     log(`Loaded ${tasks.length} task(s) from query service`);
   } catch (e) {
@@ -223,6 +290,7 @@ async function loadTasks() {
 // Events
 const loginForm = document.getElementById('loginForm');
 const registerForm = document.getElementById('registerForm');
+const createTaskForm = document.getElementById('createTaskForm');
 
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -252,6 +320,34 @@ registerForm.addEventListener('submit', async (e) => {
     registerForm.reset();
   } catch (err) {
     log(`Register failed: ${err.message}`);
+    alert(err.message);
+  }
+});
+
+createTaskForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!selectedBoardId) {
+    alert('Please select a board first.');
+    return;
+  }
+
+  try {
+    const deadline = document.getElementById('newTaskDeadline').value;
+    const payload = {
+      boardId: selectedBoardId,
+      title: document.getElementById('newTaskTitle').value.trim(),
+      description: document.getElementById('newTaskDescription').value.trim() || null,
+      priority: document.getElementById('newTaskPriority').value,
+      status: document.getElementById('newTaskStatus').value,
+      deadline: deadline || null
+    };
+
+    await createTask(payload);
+    log(`Task created on board ${selectedBoardId}`);
+    createTaskForm.reset();
+    await loadTasks();
+  } catch (err) {
+    log(`Create task failed: ${err.message}`);
     alert(err.message);
   }
 });
@@ -286,4 +382,6 @@ document.getElementById('searchBtn').addEventListener('click', loadTasks);
 setAuthStatus();
 if (token) {
   loadBoards().then(loadTasks);
+} else {
+  selectedBoardMeta.textContent = 'Select a board to create tasks';
 }
