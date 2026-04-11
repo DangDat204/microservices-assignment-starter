@@ -8,10 +8,10 @@ This is the frontend module of the microservices system. It provides the user in
 
 | Component        | Choice               |
 |------------------|----------------------|
-| Framework        | *(e.g., React, Vue, Angular, Svelte, plain HTML/JS)* |
-| Styling          | *(e.g., CSS, Tailwind, Bootstrap, Material UI)*       |
-| Package Manager  | *(e.g., npm, yarn, pnpm)*                             |
-| Build Tool       | *(e.g., Vite, Webpack, esbuild)*                      |
+| Framework        | Plain HTML/CSS/JavaScript |
+| Styling          | Custom CSS |
+| Package Manager  | None |
+| Build Tool       | None (static files) |
 
 ## Getting Started
 
@@ -19,10 +19,8 @@ This is the frontend module of the microservices system. It provides the user in
 # From project root
 docker compose up frontend --build
 
-# Or run locally (adapt to your stack)
-cd src/
-# npm install && npm run dev
-# yarn && yarn dev
+# Open in browser
+# http://localhost:3000
 ```
 
 ## Project Structure
@@ -52,3 +50,9 @@ frontend/
 
 - All API calls should go through the **API Gateway** (`gateway`), not directly to individual services.
 - Configure proxy or API base URL to point to the gateway.
+- Demo features included:
+	- Login
+	- Board list and board selection
+	- Task list/search via Query Service
+	- Update task status (TODO -> IN_PROGRESS -> DONE)
+	- Priority/status visual badges and activity log

@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: Board Service API
+  version: 1.0.0
+  description: Board CRUD and member management with OWNER/MEMBER authorization.
+
+servers:
+  - url: http://localhost:8082
+    description: Local development
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/boards:
+    post:
+      summary: Create board (OWNER)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Board created
+    get:
+      summary: Get current user's boards
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Board list
+
+  /api/boards/{boardId}:
+    get:
+      summary: Get board detail (OWNER or MEMBER)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Board detail
+    delete:
+      summary: Delete board (OWNER only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Board deleted
+
+  /api/boards/{boardId}/members:
+    post:
+      summary: Add member (OWNER only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId:
+                  type: integer
+                  format: int64
+                role:
+                  type: string
+                  enum: [MEMBER]
+      responses:
+        '201':
+          description: Member added
+
+  /api/boards/{boardId}/members/{memberUserId}:
+    delete:
+      summary: Remove member (OWNER only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: boardId
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - in: path
+          name: memberUserId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Member removed
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

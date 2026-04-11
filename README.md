@@ -73,6 +73,8 @@ curl http://localhost:5002/health   # Service B
 
 - [Service A — OpenAPI Spec](docs/api-specs/service-a.yaml)
 - [Service B — OpenAPI Spec](docs/api-specs/service-b.yaml)
+- [Board Service — OpenAPI Spec](docs/api-specs/board-service.yaml)
+- [Task Service — OpenAPI Spec](docs/api-specs/task-service.yaml)
 
 ---
 

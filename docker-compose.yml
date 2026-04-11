@@ -12,75 +12,300 @@ services:
       - gateway
     networks:
       - app-network
+    environment:
+      - REACT_APP_GATEWAY_URL=http://localhost:${GATEWAY_PORT:-8080}
 
   # ─── API Gateway ─────────────────────────────────
   gateway:
     build: ./gateway
     ports:
-      - "${GATEWAY_PORT:-8080}:8000"
+      - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
-      - service-a
-      - service-b
-    networks:
-      - app-network
-
-  # ─── Service A ───────────────────────────────────
-  service-a:
-    build: ./services/service-a
-    ports:
-      - "${SERVICE_A_PORT:-5001}:5000"
+      - auth-service
+      - board-service
+      - task-service
+      - query-service
+      - ai-service
     env_file:
       - .env
     networks:
       - app-network
-    # healthcheck:
-    #   test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-    #   interval: 30s
-    #   timeout: 10s
-    #   retries: 3
+    environment:
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      - PORT=8080
+      - AUTH_SERVICE_URL=http://auth-service:8080
+      - BOARD_SERVICE_URL=http://board-service:8080
+      - TASK_SERVICE_URL=http://task-service:8080
+      - QUERY_SERVICE_URL=http://query-service:8080
+      - AI_SERVICE_URL=http://ai-service:8080
 
-  # ─── Service B ───────────────────────────────────
-  service-b:
-    build: ./services/service-b
+  # ─── Auth Service ────────────────────────────────
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
     ports:
-      - "${SERVICE_B_PORT:-5002}:5000"
+      - "${AUTH_SERVICE_PORT:-8081}:8080"
+    depends_on:
+      auth-db:
+        condition: service_healthy
     env_file:
       - .env
     networks:
       - app-network
+    environment:
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:mysql://auth-db:3306/${AUTH_DB_NAME:-auth_db}
+      - SPRING_DATASOURCE_USERNAME=${AUTH_DB_USER:-auth_user}
+      - SPRING_DATASOURCE_PASSWORD=${AUTH_DB_PASSWORD:-auth_pass}
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      - JWT_EXPIRATION=${JWT_EXPIRATION:-86400000}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
-  # ─── Shared Infrastructure (uncomment as needed) ─
-  # db:
-  #   image: postgres:16-alpine    # or mysql:8, mongo:7, etc.
-  #   ports:
-  #     - "${DB_PORT:-5432}:5432"
-  #   environment:
-  #     POSTGRES_DB: ${DB_NAME:-mydb}
-  #     POSTGRES_USER: ${DB_USER:-admin}
-  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
-  #   volumes:
-  #     - db-data:/var/lib/postgresql/data
-  #   networks:
-  #     - app-network
+  # ─── Board Service ───────────────────────────────
+  board-service:
+    build:
+      context: .
+      dockerfile: services/board-service/Dockerfile
+    ports:
+      - "${BOARD_SERVICE_PORT:-8082}:8080"
+    depends_on:
+      task-db:
+        condition: service_healthy
+    env_file:
+      - .env
+    networks:
+      - app-network
+    environment:
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:mysql://task-db:3306/${TASK_DB_NAME:-task_db}
+      - SPRING_DATASOURCE_USERNAME=${TASK_DB_USER:-task_user}
+      - SPRING_DATASOURCE_PASSWORD=${TASK_DB_PASSWORD:-task_pass}
+      - AUTH_SERVICE_URL=http://auth-service:8080
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
-  # redis:
-  #   image: redis:7-alpine
-  #   ports:
-  #     - "6379:6379"
-  #   networks:
-  #     - app-network
+  # ─── Task Service (Command Side) ─────────────────
+  task-service:
+    build:
+      context: .
+      dockerfile: services/task-service/Dockerfile
+    ports:
+      - "${TASK_SERVICE_PORT:-8083}:8080"
+    depends_on:
+      task-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    env_file:
+      - .env
+    networks:
+      - app-network
+    environment:
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:mysql://task-db:3306/${TASK_DB_NAME:-task_db}
+      - SPRING_DATASOURCE_USERNAME=${TASK_DB_USER:-task_user}
+      - SPRING_DATASOURCE_PASSWORD=${TASK_DB_PASSWORD:-task_pass}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USER:-admin}
+      - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-admin}
+      - BOARD_SERVICE_URL=http://board-service:8080
+      - AUTH_SERVICE_URL=http://auth-service:8080
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
-  # rabbitmq:
-  #   image: rabbitmq:3-management-alpine
-  #   ports:
-  #     - "5672:5672"
-  #     - "15672:15672"
-  #   networks:
-  #     - app-network
+  # ─── Query Service (Read Side) ───────────────────
+  query-service:
+    build:
+      context: .
+      dockerfile: services/query-service/Dockerfile
+    ports:
+      - "${QUERY_SERVICE_PORT:-8084}:8080"
+    depends_on:
+      query-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    env_file:
+      - .env
+    networks:
+      - app-network
+    environment:
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:mysql://query-db:3306/${QUERY_DB_NAME:-query_db}
+      - SPRING_DATASOURCE_USERNAME=${QUERY_DB_USER:-query_user}
+      - SPRING_DATASOURCE_PASSWORD=${QUERY_DB_PASSWORD:-query_pass}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USER:-admin}
+      - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-admin}
+      - AUTH_SERVICE_URL=http://auth-service:8080
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ─── AI Service ──────────────────────────────────
+  ai-service:
+    build: ./services/ai-service
+    ports:
+      - "${AI_SERVICE_PORT:-8085}:8080"
+    env_file:
+      - .env
+    networks:
+      - app-network
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_API_URL=${GEMINI_API_URL:-https://generativelanguage.googleapis.com/v1beta}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ─── Notification Service ────────────────────────
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-8086}:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      task-db:
+        condition: service_healthy
+    env_file:
+      - .env
+    networks:
+      - app-network
+    environment:
+      - SERVER_PORT=8080
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USER:-admin}
+      - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-admin}
+      - SPRING_MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+      - SPRING_MAIL_PORT=${MAIL_PORT:-587}
+      - SPRING_MAIL_USERNAME=${MAIL_USERNAME:-}
+      - SPRING_MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - SPRING_DATASOURCE_URL=jdbc:mysql://task-db:3306/${TASK_DB_NAME:-task_db}
+      - SPRING_DATASOURCE_USERNAME=${TASK_DB_USER:-task_user}
+      - SPRING_DATASOURCE_PASSWORD=${TASK_DB_PASSWORD:-task_pass}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ─── Databases ───────────────────────────────────
+  # Auth Database
+  auth-db:
+    image: mysql:8.0
+    ports:
+      - "${AUTH_DB_PORT:-3316}:3306"
+    environment:
+      MYSQL_DATABASE: ${AUTH_DB_NAME:-auth_db}
+      MYSQL_USER: ${AUTH_DB_USER:-auth_user}
+      MYSQL_PASSWORD: ${AUTH_DB_PASSWORD:-auth_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+    volumes:
+      - auth-db-data:/var/lib/mysql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Task Database (Write side)
+  task-db:
+    image: mysql:8.0
+    ports:
+      - "${TASK_DB_PORT:-3307}:3306"
+    environment:
+      MYSQL_DATABASE: ${TASK_DB_NAME:-task_db}
+      MYSQL_USER: ${TASK_DB_USER:-task_user}
+      MYSQL_PASSWORD: ${TASK_DB_PASSWORD:-task_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+    volumes:
+      - task-db-data:/var/lib/mysql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Query Database (Read side)
+  query-db:
+    image: mysql:8.0
+    ports:
+      - "${QUERY_DB_PORT:-3308}:3306"
+    environment:
+      MYSQL_DATABASE: ${QUERY_DB_NAME:-query_db}
+      MYSQL_USER: ${QUERY_DB_USER:-query_user}
+      MYSQL_PASSWORD: ${QUERY_DB_PASSWORD:-query_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+    volumes:
+      - query-db-data:/var/lib/mysql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ─── Message Broker ──────────────────────────────
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-admin}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 networks:
   app-network:
     driver: bridge
 
-# volumes:
-#   db-data:
+volumes:
+  auth-db-data:
+  task-db-data:
+  query-db-data:
+  rabbitmq-data:

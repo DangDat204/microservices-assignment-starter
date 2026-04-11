@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taskboard Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-shape bg-shape-a"></div>
+  <div class="bg-shape bg-shape-b"></div>
+
+  <header class="topbar">
+    <h1>Taskboard Demo Console</h1>
+    <div id="authStatus" class="auth-status">Not logged in</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel panel-login">
+      <div id="authForms">
+        <h2>Login</h2>
+        <div class="api-config">
+          <label for="apiBaseInput">API Base URL</label>
+          <div class="api-config-row">
+            <input id="apiBaseInput" type="text" placeholder="http://localhost:8080">
+            <button id="saveApiBaseBtn" type="button" class="ghost">Apply</button>
+          </div>
+        </div>
+        <form id="loginForm">
+          <label>Username</label>
+          <input id="username" type="text" placeholder="testuser" required>
+          <label>Password</label>
+          <input id="password" type="password" placeholder="password123" required>
+          <button id="loginBtn" type="submit">Login</button>
+        </form>
+
+        <h2 class="register-title">Register</h2>
+        <form id="registerForm">
+          <label>Username</label>
+          <input id="regUsername" type="text" placeholder="newuser" required>
+          <label>Email</label>
+          <input id="regEmail" type="email" placeholder="newuser@example.com" required>
+          <label>Full Name</label>
+          <input id="regFullName" type="text" placeholder="Optional">
+          <label>Password</label>
+          <input id="regPassword" type="password" placeholder="min 6 chars" required>
+          <button id="registerBtn" type="submit">Register</button>
+        </form>
+      </div>
+
+      <button id="logoutBtn" class="ghost">Logout</button>
+      <p class="hint">API Base: <span id="apiBase"></span></p>
+    </section>
+
+    <section class="panel panel-boards">
+      <div class="panel-title-row">
+        <h2>Boards</h2>
+        <button id="reloadBoardsBtn" class="ghost">Reload</button>
+      </div>
+      <div id="boards" class="board-list"></div>
+    </section>
+
+    <section class="panel panel-tasks">
+      <div class="panel-title-row">
+        <h2>Tasks</h2>
+        <button id="reloadTasksBtn" class="ghost">Reload</button>
+      </div>
+
+      <div class="filters">
+        <input id="keyword" type="text" placeholder="Search keyword (query service)">
+        <select id="statusFilter">
+          <option value="">All status</option>
+          <option value="TODO">TODO</option>
+          <option value="IN_PROGRESS">IN_PROGRESS</option>
+          <option value="DONE">DONE</option>
+        </select>
+        <button id="searchBtn">Search</button>
+      </div>
+
+      <div id="tasks" class="task-list"></div>
+    </section>
+  </main>
+
+  <section class="panel panel-log">
+    <h2>Activity Log</h2>
+    <pre id="log"></pre>
+  </section>
+
+  <script src="./app.js"></script>
+</body>
+</html>
