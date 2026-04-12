@@ -25,6 +25,9 @@ public class TaskEvent {
     private Long assigneeId;
     private String assigneeName;
     private String assigneeEmail;
+    private Long ownerId;
+    private String ownerName;
+    private String ownerEmail;
     
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime deadline;

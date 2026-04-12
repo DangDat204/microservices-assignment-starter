@@ -62,6 +62,15 @@ public class TaskController {
         return ResponseEntity.ok(ApiResponse.success("Task status updated successfully", response));
     }
 
+    @PatchMapping("/assignments")
+    public ResponseEntity<ApiResponse<List<TaskResponse>>> assignTasks(
+            @Valid @RequestBody AssignTasksRequest request
+    ) {
+        Long userId = securityUtils.getCurrentUserId();
+        List<TaskResponse> response = taskService.assignTasks(userId, request);
+        return ResponseEntity.ok(ApiResponse.success("Tasks assigned successfully", response));
+    }
+
     @DeleteMapping("/{taskId}")
     public ResponseEntity<ApiResponse<Void>> deleteTask(@PathVariable Long taskId) {
         Long userId = securityUtils.getCurrentUserId();

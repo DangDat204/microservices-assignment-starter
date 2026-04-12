@@ -125,6 +125,21 @@ paths:
         '200':
           description: Task status updated
 
+  /api/tasks/assignments:
+    patch:
+      summary: Assign one or multiple tasks to a member (OWNER only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignTasksRequest'
+      responses:
+        '200':
+          description: Tasks assigned
+
   /api/tasks/{taskId}/comments:
     post:
       summary: Add comment (board member)
@@ -228,3 +243,19 @@ components:
       properties:
         content:
           type: string
+
+    AssignTasksRequest:
+      type: object
+      required: [boardId, assigneeId, taskIds]
+      properties:
+        boardId:
+          type: integer
+          format: int64
+        assigneeId:
+          type: integer
+          format: int64
+        taskIds:
+          type: array
+          items:
+            type: integer
+            format: int64

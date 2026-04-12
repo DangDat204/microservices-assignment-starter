@@ -149,6 +149,34 @@
   - view task theo kanban columns
 - Van de con lai: polish UI + bo sung priority color theo muc priority (hien tai mau tap trung cho status).
 
+## 11. Cap nhat buoi hien tai (2026-04-13)
+
+### 11.1 Board Service + FE invite member
+
+- Board Service da ho tro add member bang `username` (ngoai `userId`) qua `POST /api/boards/{boardId}/members`.
+- Board Service goi Auth Service de resolve `username -> userId` truoc khi add member.
+- Frontend da refactor tu monolithic `app.js` sang cau truc module (`app/main.js`, `api/`, `features/`, `state/`, `core/`).
+- Frontend da co UI `Invite Member` tren panel board va goi API invite theo `username`.
+
+### 11.2 Task Service assignment
+
+- Da bo sung endpoint bulk assign: `PATCH /api/tasks/assignments`.
+- Rule da ap dung:
+  - Chi OWNER duoc assign hang loat.
+  - Assignee phai la member cua board.
+  - Tat ca `taskIds` phai thuoc dung board.
+- Khi assign thanh cong van publish event `TASK_UPDATED` va `TASK_ASSIGNED` de Query/Notification dong bo.
+
+### 11.3 Deadline warning thong bao owner
+
+- Da enrich event tu Task Service de co them thong tin owner (`ownerId`, `ownerName`, `ownerEmail`).
+- Notification Service da gui `DEADLINE_WARNING` cho ca assignee va owner (co de-dup email trung nhau).
+- Muc tieu: owner duoc canh bao som neu task sap den han ma chua xong.
+
+### 11.4 Docker Compose
+
+- Da comment service `ai-service` va tham chieu lien quan trong `gateway` de tranh loi build do thieu thu muc service.
+
 ## 7. Cach cap nhat file nay sau moi session
 
 1. Danh dau task vua xong tu `[ ]` -> `[x]`.
@@ -165,3 +193,4 @@ Last update: 2026-04-10 - API Gateway da co implementation Express proxy + JWT g
 Last update: 2026-04-11 - Script test Query/Notification da chay PASS 100% (11/11), xac nhan query read-model sync va notification queue consume duoc.
 Last update: 2026-04-11 - FE toi thieu da co (login, boards, query tasks, search, doi status, mau status), docker frontend chay duoc tren :3000.
 Last update: 2026-04-11 - Da debug va sua logic FE/Gateway/Auth: an form auth sau login, sua loi load boards `Auth service unavailable`, them tao task tren FE, them kanban board-list task, them fallback query/task va fallback upstream cho gateway, da verify login/load board/create task thanh cong.
+Last update: 2026-04-13 - Da bo sung invite member theo username (Board Service + FE), refactor FE theo module, them bulk assign tasks trong Task Service, mo rong DEADLINE_WARNING gui cho owner + assignee, va comment ai-service trong compose de build on dinh.

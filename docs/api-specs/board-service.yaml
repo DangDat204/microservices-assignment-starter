@@ -98,11 +98,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [userId]
+              description: Provide either userId or username to add a member.
               properties:
                 userId:
                   type: integer
                   format: int64
+                username:
+                  type: string
                 role:
                   type: string
                   enum: [MEMBER]
