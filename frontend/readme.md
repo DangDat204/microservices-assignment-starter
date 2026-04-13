@@ -29,7 +29,15 @@ docker compose up frontend --build
 frontend/
 ├── Dockerfile
 ├── readme.md
-└── src/           # Your source code goes here
+└── src/
+	├── index.html
+	├── styles.css
+	└── app/
+		├── main.js                 # Entry point
+		├── api/                    # API clients
+		├── core/                   # DOM + logger
+		├── features/               # Auth, boards, tasks
+		└── state/                  # App state store
 ```
 
 ## Environment Variables
@@ -53,6 +61,7 @@ frontend/
 - Demo features included:
 	- Login
 	- Board list and board selection
+	- Invite member to selected board by username
 	- Task list/search via Query Service
 	- Update task status (TODO -> IN_PROGRESS -> DONE)
 	- Priority/status visual badges and activity log

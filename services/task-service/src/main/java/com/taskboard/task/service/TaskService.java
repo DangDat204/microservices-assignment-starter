@@ -18,7 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -104,6 +106,42 @@ public class TaskService {
         Task saved = taskRepository.save(task);
         taskEventPublisher.publishTaskUpdated(saved);
         return toTaskResponse(saved);
+    }
+
+    @Transactional
+    public List<TaskResponse> assignTasks(Long currentUserId, AssignTasksRequest request) {
+        ensureBoardOwner(request.getBoardId(), currentUserId);
+        validateAssigneeIfPresent(request.getBoardId(), request.getAssigneeId());
+
+        Set<Long> uniqueTaskIds = new HashSet<>(request.getTaskIds());
+        if (uniqueTaskIds.contains(null)) {
+            throw new BadRequestException("taskIds must not contain null");
+        }
+
+        List<Task> tasks = taskRepository.findAllById(uniqueTaskIds);
+        if (tasks.size() != uniqueTaskIds.size()) {
+            throw new NotFoundException("One or more tasks were not found");
+        }
+
+        for (Task task : tasks) {
+            if (!task.getBoardId().equals(request.getBoardId())) {
+                throw new BadRequestException("All taskIds must belong to the same board");
+            }
+        }
+
+        List<Task> savedTasks = new java.util.ArrayList<>();
+        for (Task task : tasks) {
+            Long previousAssigneeId = task.getAssigneeId();
+            task.setAssigneeId(request.getAssigneeId());
+            Task saved = taskRepository.save(task);
+            savedTasks.add(saved);
+            taskEventPublisher.publishTaskUpdated(saved);
+            if (assigneeChanged(previousAssigneeId, saved.getAssigneeId()) && saved.getAssigneeId() != null) {
+                taskEventPublisher.publishTaskAssigned(saved);
+            }
+        }
+
+        return savedTasks.stream().map(this::toTaskResponse).toList();
     }
 
     @Transactional

@@ -22,8 +22,8 @@ public class NotificationEventConsumer {
         }
 
         EventType type = event.getEventType();
-        log.info("Notification event received: {} taskId={} assigneeId={} assigneeEmail={}",
-                type, event.getTaskId(), event.getAssigneeId(), event.getAssigneeEmail());
+        log.info("Notification event received: {} taskId={} assigneeId={} assigneeEmail={} ownerEmail={}",
+            type, event.getTaskId(), event.getAssigneeId(), event.getAssigneeEmail(), event.getOwnerEmail());
 
         try {
             if (type == EventType.TASK_ASSIGNED) {

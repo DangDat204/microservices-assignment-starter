@@ -168,6 +168,57 @@ button.ghost {
   overflow-y: auto;
 }
 
+.member-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.member-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+}
+
+.invite-member-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.invite-member-form button {
+  width: auto;
+  padding: 10px 14px;
+}
+
+.member-list {
+  display: grid;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.member-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.member-role {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: #ece7db;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 .board-item, .task-item {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -297,5 +348,6 @@ button.ghost {
   .layout { grid-template-columns: 1fr; }
   .filters { grid-template-columns: 1fr; }
   .create-task-form { grid-template-columns: 1fr; }
+  .invite-member-form { grid-template-columns: 1fr; }
   .kanban-board { grid-template-columns: 1fr; }
 }

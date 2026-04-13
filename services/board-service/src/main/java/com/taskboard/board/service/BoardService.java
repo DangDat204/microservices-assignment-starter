@@ -26,6 +26,7 @@ public class BoardService {
 
     private final BoardRepository boardRepository;
     private final BoardMemberRepository boardMemberRepository;
+    private final AuthUserClient authUserClient;
 
     @Transactional
     public BoardResponse createBoard(Long currentUserId, CreateBoardRequest request) {
@@ -77,7 +78,9 @@ public class BoardService {
         Board board = getExistingBoard(boardId);
         ensureOwner(board, currentUserId);
 
-        if (request.getUserId().equals(board.getOwnerId())) {
+        Long targetUserId = resolveTargetUserId(request);
+
+        if (targetUserId.equals(board.getOwnerId())) {
             throw new BadRequestException("Owner is already a member with OWNER role");
         }
 
@@ -86,13 +89,13 @@ public class BoardService {
             throw new BadRequestException("Cannot assign OWNER role via add member endpoint");
         }
 
-        if (boardMemberRepository.findByBoardIdAndUserId(boardId, request.getUserId()).isPresent()) {
+        if (boardMemberRepository.findByBoardIdAndUserId(boardId, targetUserId).isPresent()) {
             throw new BadRequestException("User is already a member of this board");
         }
 
         BoardMember member = BoardMember.builder()
                 .boardId(boardId)
-                .userId(request.getUserId())
+            .userId(targetUserId)
                 .role(role)
                 .build();
         BoardMember saved = boardMemberRepository.save(member);
@@ -101,6 +104,20 @@ public class BoardService {
                 .userId(saved.getUserId())
                 .role(saved.getRole())
                 .build();
+    }
+
+    private Long resolveTargetUserId(AddMemberRequest request) {
+        if (request.getUserId() != null) {
+            return request.getUserId();
+        }
+
+        String username = request.getUsername() == null ? "" : request.getUsername().trim();
+        if (username.isEmpty()) {
+            throw new BadRequestException("Either userId or username is required");
+        }
+
+        return authUserClient.getUserIdByUsername(username)
+                .orElseThrow(() -> new NotFoundException("User not found with username: " + username));
     }
 
     @Transactional

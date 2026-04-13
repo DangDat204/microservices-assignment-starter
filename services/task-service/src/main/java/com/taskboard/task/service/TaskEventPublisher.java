@@ -2,6 +2,8 @@ package com.taskboard.task.service;
 
 import com.taskboard.shared.enums.EventType;
 import com.taskboard.shared.util.RabbitMQConstants;
+import com.taskboard.task.repository.BoardMemberRepository;
+import com.taskboard.shared.enums.BoardRole;
 import com.taskboard.task.entity.Task;
 import com.taskboard.task.entity.TaskComment;
 import com.taskboard.shared.event.TaskEvent;
@@ -17,6 +19,7 @@ public class TaskEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
     private final AuthUserClient authUserClient;
+    private final BoardMemberRepository boardMemberRepository;
 
     public void publishTaskCreated(Task task) {
         publish(buildTaskEvent(task, EventType.TASK_CREATED), RabbitMQConstants.TASK_CREATED_KEY);
@@ -67,6 +70,15 @@ public class TaskEventPublisher {
                 builder.assigneeEmail(user.getEmail());
             });
         }
+
+        boardMemberRepository.findByBoardIdAndRole(task.getBoardId(), BoardRole.OWNER)
+                .ifPresent(ownerMember -> {
+                    builder.ownerId(ownerMember.getUserId());
+                    authUserClient.getUserById(ownerMember.getUserId()).ifPresent(owner -> {
+                        builder.ownerName(owner.getFullName());
+                        builder.ownerEmail(owner.getEmail());
+                    });
+                });
 
         return builder.build();
     }

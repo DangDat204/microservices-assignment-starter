@@ -1,13 +1,19 @@
 package com.taskboard.board.dto;
 
 import com.taskboard.shared.enums.BoardRole;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.AssertTrue;
 import lombok.Data;
 
 @Data
 public class AddMemberRequest {
-    @NotNull(message = "userId is required")
     private Long userId;
 
+    private String username;
+
     private BoardRole role = BoardRole.MEMBER;
+
+    @AssertTrue(message = "Either userId or username is required")
+    public boolean isInviteTargetProvided() {
+        return userId != null || (username != null && !username.trim().isEmpty());
+    }
 }

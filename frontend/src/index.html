@@ -61,6 +61,16 @@
         <button id="reloadBoardsBtn" class="ghost">Reload</button>
       </div>
       <div id="boards" class="board-list"></div>
+
+      <section class="member-section">
+        <h3>Invite Member</h3>
+        <p id="memberHint" class="board-meta">Select a board to invite member</p>
+        <form id="inviteMemberForm" class="invite-member-form">
+          <input id="inviteUsername" type="text" placeholder="username to invite" required>
+          <button id="inviteMemberBtn" type="submit">Invite</button>
+        </form>
+        <div id="memberList" class="member-list"></div>
+      </section>
     </section>
 
     <section class="panel panel-tasks">
@@ -83,6 +93,9 @@
           <option value="TODO" selected>TODO</option>
           <option value="IN_PROGRESS">IN_PROGRESS</option>
           <option value="DONE">DONE</option>
+        </select>
+        <select id="newTaskAssignee">
+          <option value="">Unassigned</option>
         </select>
         <input id="newTaskDeadline" type="datetime-local">
         <button id="createTaskBtn" type="submit">Add Task</button>
@@ -108,6 +121,6 @@
     <pre id="log"></pre>
   </section>
 
-  <script src="./app.js"></script>
+  <script type="module" src="./app/main.js"></script>
 </body>
 </html>

@@ -8,6 +8,9 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -33,16 +36,26 @@ public class EmailNotificationService {
     }
 
     public void sendDeadlineWarningEmail(TaskEvent event) {
-        if (event.getAssigneeEmail() == null || event.getAssigneeEmail().isBlank()) {
-            log.info("Skip email DEADLINE_WARNING because assigneeEmail is empty. taskId={}", event.getTaskId());
+        Set<String> recipients = new LinkedHashSet<>();
+        if (event.getAssigneeEmail() != null && !event.getAssigneeEmail().isBlank()) {
+            recipients.add(event.getAssigneeEmail());
+        }
+        if (event.getOwnerEmail() != null && !event.getOwnerEmail().isBlank()) {
+            recipients.add(event.getOwnerEmail());
+        }
+
+        if (recipients.isEmpty()) {
+            log.info("Skip email DEADLINE_WARNING because no recipient email found. taskId={}", event.getTaskId());
             return;
         }
 
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from == null || from.isBlank() ? "noreply@taskboard.local" : from);
-        message.setTo(event.getAssigneeEmail());
-        message.setSubject("Deadline warning: " + event.getTitle());
-        message.setText("Task deadline warning. Task ID: " + event.getTaskId() + ", hoursRemaining: " + event.getHoursRemaining());
-        mailSender.send(message);
+        for (String email : recipients) {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(from == null || from.isBlank() ? "noreply@taskboard.local" : from);
+            message.setTo(email);
+            message.setSubject("Deadline warning: " + event.getTitle());
+            message.setText("Task deadline warning. Task ID: " + event.getTaskId() + ", hoursRemaining: " + event.getHoursRemaining());
+            mailSender.send(message);
+        }
     }
 }

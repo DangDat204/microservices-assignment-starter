@@ -8,5 +8,6 @@ import java.util.Optional;
 
 public interface BoardMemberRepository extends JpaRepository<BoardMember, Long> {
     Optional<BoardMember> findByBoardIdAndUserId(Long boardId, Long userId);
+    Optional<BoardMember> findByBoardIdAndRole(Long boardId, BoardRole role);
     boolean existsByBoardIdAndUserIdAndRole(Long boardId, Long userId, BoardRole role);
 }
