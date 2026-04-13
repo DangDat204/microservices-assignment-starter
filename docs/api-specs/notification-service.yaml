@@ -1,0 +1,130 @@
+openapi: 3.0.3
+info:
+  title: Notification Service API
+  version: 1.0.0
+  description: Event consumer service for task notifications via email. No direct client endpoints.
+
+servers:
+  - url: http://localhost:8085
+    description: Local development
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /actuator/health:
+    get:
+      summary: Spring Boot actuator health endpoint
+      responses:
+        '200':
+          description: Health check details
+          content:
+            application/json:
+              schema:
+                type: object
+
+components:
+  schemas:
+    TaskAssignedEvent:
+      type: object
+      description: Event published when task is assigned to a team member
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        boardId:
+          type: integer
+          format: int64
+        taskTitle:
+          type: string
+        taskDescription:
+          type: string
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        deadline:
+          type: string
+          format: date-time
+        assigneeId:
+          type: integer
+          format: int64
+        assigneeName:
+          type: string
+        assigneeEmail:
+          type: string
+        createdById:
+          type: integer
+          format: int64
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    CommentAddedEvent:
+      type: object
+      description: Event published when comment is added to task
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        commentId:
+          type: integer
+          format: int64
+        authorId:
+          type: integer
+          format: int64
+        authorName:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    DeadlineWarningEvent:
+      type: object
+      description: Event published when task deadline is approaching (< 24 hours)
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        taskTitle:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        assigneeId:
+          type: integer
+          format: int64
+        assigneeName:
+          type: string
+        assigneeEmail:
+          type: string
+        hoursRemaining:
+          type: number
+          format: double
+
+info:
+  x-events:
+    - name: TASK_ASSIGNED
+      schema: '#/components/schemas/TaskAssignedEvent'
+      description: Task has been assigned to a team member. Email is sent to assignee.
+    - name: COMMENT_ADDED
+      schema: '#/components/schemas/CommentAddedEvent'
+      description: Comment added to task. Logged for demo (email notifications in future).
+    - name: DEADLINE_WARNING
+      schema: '#/components/schemas/DeadlineWarningEvent'
+      description: Task deadline is approaching. Warning email sent if deadline < 24 hours.

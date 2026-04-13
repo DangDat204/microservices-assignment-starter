@@ -1,0 +1,232 @@
+openapi: 3.0.3
+info:
+  title: Query Service API
+  version: 1.0.0
+  description: Read-side CQRS API for task queries with advanced filtering (denormalized data).
+
+servers:
+  - url: http://localhost:8084
+    description: Local development
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/query/tasks:
+    get:
+      summary: Query/filter tasks from read model (denormalized)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: boardId
+          required: false
+          schema:
+            type: integer
+            format: int64
+          description: Filter by board ID
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum: [TODO, IN_PROGRESS, DONE]
+          description: Filter by task status
+        - in: query
+          name: priority
+          required: false
+          schema:
+            type: string
+            enum: [LOW, MEDIUM, HIGH]
+          description: Filter by priority level
+        - in: query
+          name: assigneeId
+          required: false
+          schema:
+            type: integer
+            format: int64
+          description: Filter by assigned user ID
+        - in: query
+          name: keyword
+          required: false
+          schema:
+            type: string
+          description: Full-text search on title and description
+      responses:
+        '200':
+          description: Task list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskView'
+        '400':
+          description: Invalid query parameters
+        '401':
+          description: Unauthorized
+
+  /api/query/tasks/{taskId}:
+    get:
+      summary: Get task detail from read model
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Task detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskViewDetail'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Task not found
+
+  /actuator/health:
+    get:
+      summary: Spring Boot actuator health endpoint
+      responses:
+        '200':
+          description: Health check details
+          content:
+            application/json:
+              schema:
+                type: object
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    TaskView:
+      type: object
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        boardId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [TODO, IN_PROGRESS, DONE]
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        assignee:
+          $ref: '#/components/schemas/AssigneeInfo'
+        comments:
+          type: integer
+          description: Total number of comments on this task
+
+    TaskViewDetail:
+      type: object
+      properties:
+        taskId:
+          type: integer
+          format: int64
+        boardId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [TODO, IN_PROGRESS, DONE]
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserSummary'
+        assignee:
+          $ref: '#/components/schemas/AssigneeInfo'
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentView'
+
+    AssigneeInfo:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+
+    UserSummary:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+
+    CommentView:
+      type: object
+      properties:
+        commentId:
+          type: integer
+          format: int64
+        authorId:
+          type: integer
+          format: int64
+        authorName:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
